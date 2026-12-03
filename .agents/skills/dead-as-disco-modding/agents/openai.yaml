@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dead as Disco Modding"
+  short_description: "Build, install and remove Dead as Disco character mods from avatars"
+  default_prompt: "Use $dead-as-disco-modding to turn an avatar into a Dead as Disco character slot and install it."
+policy:
+  allow_implicit_invocation: true

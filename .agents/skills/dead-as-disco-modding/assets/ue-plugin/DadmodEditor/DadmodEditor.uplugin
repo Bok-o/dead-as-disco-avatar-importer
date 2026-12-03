@@ -1,0 +1,25 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "Dadmod Editor",
+	"Description": "Editor-only helpers for the dadmod character pipeline: builds post-process AnimBlueprints (AnimDynamics secondary motion) from engine-native nodes.",
+	"Category": "Editor",
+	"CreatedBy": "dadmod contributors",
+	"CanContainContent": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "DadmodEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "KawaiiPhysics",
+			"Enabled": true,
+			"Optional": true
+		}
+	]
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dead as Disco Avatar QA"
+  short_description: "Check a built character mod, hand off in-game tests, triage results"
+  default_prompt: "Use $dad-avatar-qa to check the latest Dead as Disco character build and prepare the in-game test list."
+policy:
+  allow_implicit_invocation: true

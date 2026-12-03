@@ -1,0 +1,34 @@
+# Never commit game assets, avatars, generated or cooked content, or third-party tools
+/workspace/
+/tools/
+*.uasset
+*.uexp
+*.ubulk
+*.umap
+*.pak
+*.utoc
+*.ucas
+*.usmap
+*.psk
+*.psa
+*.uemodel
+*.fbx
+*.blend
+*.blend1
+*.vrm
+*.resonitepackage
+*.glb
+*.gltf
+*.zip
+*.7z
+__pycache__/
+*.pyc
+.venv/
+.claude/settings.local.json
+# link to .agents/skills (created per clone, see AGENTS.md); without this git would store every skill twice
+/.claude/skills
+# machine-specific MCP server paths
+.mcp.json
+# .NET build output
+bin/
+obj/

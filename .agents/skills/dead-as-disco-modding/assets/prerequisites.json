@@ -1,0 +1,54 @@
+{
+ "schema": "dadmod.prerequisites/1",
+ "_about": "Where each prerequisite comes from and how it is recognised. Third-party files are never stored in this repository; the owner downloads them, and the checklist verifies them against the size and SHA-256 below.",
+ "game": {
+  "steam_app_id": "3404260",
+  "link": "https://store.steampowered.com/app/3404260",
+  "note": "the full game, not Dead as Disco Demo"
+ },
+ "unreal": {
+  "version": "5.7.4",
+  "link": "https://store.epicgames.com/en-US/download",
+  "note": "Epic Games Launcher > Unreal Engine > Library > + > 5.7.4. Newer engines cannot be used: assets saved by a newer editor do not load in 5.7.4."
+ },
+ "blender": {
+  "link": "https://www.blender.org/download/"
+ },
+ "dotnet": {
+  "link": "https://dotnet.microsoft.com/download",
+  "note": "the SDK major version must match TargetFramework in scripts/ue-asset-cli/UeAssetCli.csproj"
+ },
+ "python": {
+  "min": "3.9",
+  "link": "https://www.python.org/downloads/",
+  "note": "dadmod uses only the standard library; 3.9 is the lowest version assumed, not a tested one"
+ },
+ "template": {
+  "file": "PagodaTemplate.zip",
+  "size": 411569276,
+  "sha256": "ca8e77ba9934499af14af466ffd0ae21743101a573cd06c50d6a84df3032ad44",
+  "link": "https://drive.google.com/file/d/1-gUyf_6KTUXLCsiwrscAWKUS3vFmCNKd/view",
+  "save_to": "workspace/downloads/pagoda-template/PagodaTemplate.zip",
+  "note": "starter Unreal project from the community Dead as Disco character modding tutorial; not ours to redistribute"
+ },
+ "ue4ss": {
+  "link": "https://github.com/UE4SS-RE/RE-UE4SS/releases",
+  "tested": "UE4SS_v4.0.0-23-gf277aab8",
+  "tested_sha256": "d9904719643f0c960600e9b58851d0ffcf530961f179315bd7f304483fdbdbdc",
+  "save_to": "workspace/downloads/ue4ss/",
+  "note": "the plain UE4SS_v...zip, not the zDEV one"
+ },
+ "csl": {
+  "link": "https://www.nexusmods.com/deadasdisco/mods/965",
+  "tested": "1.2",
+  "tested_sha256": "1e6dba83153282a8653273b80edfdbba2d762eada0f444c2f25e539d05cb02fc",
+  "save_to": "workspace/downloads/nexus/",
+  "note": "Character Slots Loader by DHedge; a free Nexus login is needed to download"
+ },
+ "msvc": {
+  "link": "https://visualstudio.microsoft.com/downloads/",
+  "note": "Visual Studio 2022 (the free Community edition is fine) with the C++ tools. In the Visual Studio Installer tick the 'Game development with C++' workload, which Unreal documents as its requirement; it brings the MSVC v143 x64 toolset and a Windows SDK. The workload name is from Unreal's documentation and was not re-verified here. Unreal compiles dadmod's editor plugin and, if stale, the game target with it. Build Tools for Visual Studio without the IDE should also work (Unreal accepts any installed instance); this was read in Unreal's source, not tried.",
+  "fallback_min_vs": "17.8",
+  "fallback_min_sdk": "10.0.19041"
+ }
+}

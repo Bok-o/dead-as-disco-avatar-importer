@@ -1,0 +1,669 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dadmod.avatar/1",
+  "title": "Dead as Disco avatar config (dadmod)",
+  "type": "object",
+  "required": [
+    "schema",
+    "name",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "dadmod.avatar/1"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{1,31}$",
+      "description": "Folder/tag/PPCD/pak base name. Must equal the CSL info.json CharacterName."
+    },
+    "mode": {
+      "enum": [
+        "slot",
+        "replace"
+      ],
+      "default": "slot",
+      "description": "slot = Character Slots Loader entry (keeps Charlie); replace = override SK_Charlie + SK_Charlie_Cosmetics_Default"
+    },
+    "display_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
+    "sort_priority": {
+      "type": "integer"
+    },
+    "chunk_id": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 65534,
+      "description": "Cook chunk; default derived deterministically from name (2000-8999)"
+    },
+    "thumbnail": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "PNG for the Locker (192x192 recommended); relative to config. Default: Blender-rendered icon if present"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Original avatar (.glb/.gltf/.vrm/.fbx/.blend). Never modified; a verified snapshot is copied into the workspace."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Optional pin; build aborts if the source changed"
+        }
+      }
+    },
+    "license": {
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "license": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "redistribution_allowed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reference_mesh": {
+          "type": "string",
+          "default": "SK_Charlie_Body"
+        },
+        "extra_target_bones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Extra SKEL_Humanoid bones to include (e.g. def_breast_l, hair_* chains for KawaiiPhysics)"
+        },
+        "skeleton": {
+          "type": "string"
+        },
+        "physics_asset": {
+          "type": "string"
+        },
+        "post_process_anim_bp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Existing post-process AnimBP to use instead of the generated PABP_<Name> (requires generate_post_process=false)"
+        },
+        "generate_post_process": {
+          "type": "boolean",
+          "default": true,
+          "description": "Generate PABP_<Name> (engine nodes only): hides hide_bones and simulates secondary chains with AnimDynamics"
+        },
+        "hide_bones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "head_prop_01"
+          ],
+          "description": "Bones scaled to zero in the post-process pass (head_prop_01 carries Charlie's glasses)"
+        },
+        "hide_attached_meshes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "Hair"
+          ],
+          "description": "Component tags of meshes the game attaches to the body (Charlie's cosmetics) that the generated post-process AnimBP empties while the avatar is worn; 'Hair' is Charlie's hair, which otherwise stays on and copies the avatar's pose"
+        }
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exclude_objects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Object name globs to drop (e.g. collider helpers)"
+        },
+        "drop_unattached_meshes": {
+          "type": "boolean"
+        },
+        "drop_hidden": {
+          "type": "boolean"
+        }
+      }
+    },
+    "rig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bone_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Override: target bone -> source bone"
+        },
+        "extra_bone_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Source bone glob -> target bone for non-humanoid bones (default: nearest mapped ancestor)"
+        },
+        "chain_split": {
+          "type": "boolean",
+          "description": "Distribute limb/spine weights onto twist and intermediate spine/neck bones"
+        },
+        "max_influences": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "align_spine": {
+          "type": "boolean"
+        }
+      }
+    },
+    "fit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scale": {
+          "oneOf": [
+            {
+              "enum": [
+                "source",
+                "match_pelvis",
+                "match_height"
+              ]
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          ],
+          "description": "match_pelvis keeps animation pelvis translation valid (AnimationRelative retargeting)"
+        },
+        "bake_active_shape_keys": {
+          "type": "boolean"
+        }
+      }
+    },
+    "morphs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "expressions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Facial expressions. The game animates no face shapes, so the pipeline sets them itself.",
+      "properties": {
+        "default": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "description": "Shape key name -> weight, baked into the mesh as the resting face (Blender stage). Keep eye-closing shapes low or lower blink.weight, since the blink adds on top."
+        },
+        "blink": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Automatic blink added to the generated post-process AnimBlueprint (driven from Blueprint Update Animation). Needs target.generate_post_process.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "method": {
+              "enum": [
+                "sections",
+                "morph"
+              ],
+              "default": "sections",
+              "description": "sections: the faces the blink shape moves become three copies (open, half closed, closed) in their own material slots, and the AnimBlueprint shows one at a time (ShowMaterialSection); no morph target is active at run time. morph: SetMorphTarget on the blink shape; the game's toon base material lacks bUsedWithMorphTargets, so Unreal draws the deformed sections with its default material while the morph is active."
+            },
+            "morphs": {
+              "default": "auto",
+              "description": "\"auto\" picks the first known blink morph on the mesh (Blink, Blinking, eyes_closed, Fcl_EYE_Close, vrc.blink, まばたき, blink_L + blink_R, eyeBlinkLeft + eyeBlinkRight, ...), or list the morphs to set together.",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1
+                }
+              ]
+            },
+            "intervals_s": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1,
+              "default": [
+                5,
+                7.3
+              ],
+              "description": "One blink per interval (game time); several intervals overlap into an irregular rhythm. Each must be at least twice duration_s."
+            },
+            "duration_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.15,
+              "description": "Time the eyes are not fully open per blink."
+            },
+            "ramp_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.04,
+              "description": "Closing and opening time inside duration_s (at most half of it)."
+            },
+            "weight": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1,
+              "description": "How far the eyes close: the closed copy (sections) or the morph weight (morph). The half copy uses half of it."
+            }
+          }
+        }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "opacity_mask_clip": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "shading": {
+          "enum": [
+            "game_toon",
+            "custom_pbr"
+          ],
+          "default": "game_toon",
+          "description": "game_toon: instances of the game's toon master (no own shaders); custom_pbr: self-contained PBR master cooked into the mod"
+        },
+        "toon_master": {
+          "type": "string"
+        },
+        "glass_material": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Material used for slots matching glass_slots in game_toon mode (null: treat them like other slots)"
+        },
+        "glass_slots": {
+          "type": "string",
+          "description": "Regex on material slot names"
+        },
+        "toon_parent": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Game material instance to inherit from in game_toon mode (its compiled shader permutation is reused). Default: Charlie's head MI (normal-map path enabled). null: parent directly to toon_master"
+        },
+        "toon_virtual_textures": {
+          "type": "boolean",
+          "default": true,
+          "description": "game_toon: import Base Color/Normal textures as virtual textures, matching the samplers of the inherited game permutation (Charlie's textures are VT)."
+        }
+      }
+    },
+    "secondary": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Secondary-motion chain detection (Blender stage)",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Mapped target bones whose unmapped descendant chains are simulated (spare skeleton chains must exist under them)"
+        },
+        "kawaii": {
+          "type": "object",
+          "description": "KawaiiPhysics overrides per anchor bone, applied to the chains found under it (e.g. {\"pelvis\": {\"gravity\": [0, 0, -400], \"stiffness\": 0.02}}). Settings: damping, stiffness, world_damping_location, world_damping_rotation, radius, limit_angle (all >= 0, the first four at most 1), gravity [x, y, z] in cm/s^2, component space",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "min_bones": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "max_chains": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_weight": {
+          "type": "number"
+        },
+        "exclude": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Source bone name globs never simulated (default excludes face bones)"
+        }
+      }
+    },
+    "jiggle": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Soft-body jiggle (opt-in, needs target.generate_post_process and physics.solver kawaii). The avatar's breast or butt bones (found by name, e.g. Boob_L, Breast.R, Butt_L) are mapped onto SKEL_Humanoid's def_breast_l/_r or def_buttock_l/_r, keeping the skeleton's rest rotations, and each is simulated as a single-bone KawaiiPhysics chain whose dummy tip points at the region's centre.",
+      "properties": {
+        "breast": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "bones": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Override: target bone (def_breast_l, def_breast_r) -> source bone; default: found by name"
+            },
+            "weight_scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10,
+              "default": 1,
+              "description": "Multiplies the jiggle bone's share of each vertex's skin weight (capped at 1; the vertex's other bones give up the difference). Raise it when the avatar's soft-body bone carries little weight, so its swing barely shows"
+            },
+            "kawaii": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "KawaiiPhysics settings for these chains (defaults in config.py; unset keys fall back to physics.kawaii)",
+              "properties": {
+                "damping": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Velocity lost per frame; lower = more bounces"
+                },
+                "stiffness": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Pull back to the animated pose per frame; higher = firmer, faster bounce"
+                },
+                "world_damping_location": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "How much the region lags behind the character's movement (0 = none, 1 = full)"
+                },
+                "world_damping_rotation": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "The same for the character's turning"
+                },
+                "radius": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "limit_angle": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Largest swing from the animated pose, degrees (0 = unlimited)"
+                },
+                "gravity": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              }
+            }
+          }
+        },
+        "butt": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "bones": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Override: target bone (def_buttock_l, def_buttock_r) -> source bone; default: found by name"
+            },
+            "weight_scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10,
+              "default": 1,
+              "description": "Multiplies the jiggle bone's share of each vertex's skin weight (capped at 1; the vertex's other bones give up the difference). Raise it when the avatar's soft-body bone carries little weight, so its swing barely shows"
+            },
+            "kawaii": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "KawaiiPhysics settings for these chains (defaults in config.py; unset keys fall back to physics.kawaii)",
+              "properties": {
+                "damping": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Velocity lost per frame; lower = more bounces"
+                },
+                "stiffness": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Pull back to the animated pose per frame; higher = firmer, faster bounce"
+                },
+                "world_damping_location": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "How much the region lags behind the character's movement (0 = none, 1 = full)"
+                },
+                "world_damping_rotation": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "The same for the character's turning"
+                },
+                "radius": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "limit_angle": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Largest swing from the animated pose, degrees (0 = unlimited)"
+                },
+                "gravity": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "physics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "AnimDynamics settings for generated chains",
+      "properties": {
+        "gravity_scale": {
+          "type": "number"
+        },
+        "linear_damping": {
+          "type": "number",
+          "description": "Fraction of momentum removed per second (0..1); AnimDynamics applies (1-d)^dt"
+        },
+        "angular_damping": {
+          "type": "number"
+        },
+        "max_chain_bend_deg": {
+          "type": "number",
+          "description": "Total bend budget per chain, split across its joints (per-joint limit clamped to min/max_joint_limit_deg)"
+        },
+        "min_joint_limit_deg": {
+          "type": "number"
+        },
+        "max_joint_limit_deg": {
+          "type": "number"
+        },
+        "twist_limit_deg": {
+          "type": "number"
+        },
+        "stiffness": {
+          "type": "number"
+        },
+        "body_radius": {
+          "type": "number"
+        },
+        "component_linear_acc_scale": {
+          "type": "number"
+        },
+        "linear_acc_clamp": {
+          "type": "number"
+        },
+        "sim_space_angular_alpha": {
+          "type": "number"
+        },
+        "max_angular_velocity": {
+          "type": "number"
+        },
+        "max_angular_acceleration": {
+          "type": "number"
+        },
+        "head_collision": {
+          "type": "boolean"
+        },
+        "solver": {
+          "enum": [
+            "kawaii",
+            "animdynamics"
+          ],
+          "description": "kawaii: KawaiiPhysics (the game's own hair solver; settings under physics.kawaii). animdynamics: engine AnimDynamics (other physics.* keys)"
+        },
+        "kawaii": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "KawaiiPhysics per-bone settings; defaults are the game's hair setup on Charlie",
+          "properties": {
+            "damping": {
+              "type": "number"
+            },
+            "stiffness": {
+              "type": "number"
+            },
+            "world_damping_location": {
+              "type": "number"
+            },
+            "world_damping_rotation": {
+              "type": "number"
+            },
+            "radius": {
+              "type": "number",
+              "description": "bone collision radius, cm"
+            },
+            "limit_angle": {
+              "type": "number"
+            },
+            "gravity": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "cm/s^2; the game's hair uses [0,0,0]"
+            }
+          }
+        }
+      }
+    }
+  }
+}

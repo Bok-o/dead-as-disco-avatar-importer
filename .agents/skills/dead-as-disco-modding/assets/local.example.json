@@ -1,0 +1,15 @@
+{
+ "schema": "dadmod.local/1",
+ "game_dir": "C:/Program Files (x86)/Steam/steamapps/common/Dead as Disco",
+ "ue_root": "C:/Program Files/Epic Games/UE_5.7",
+ "blender": "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe",
+ "workspace": "workspace",
+ "authoring_project": "workspace/authoring/Pagoda",
+ "skeleton_manifest": "workspace/manifests/skeleton-manifest.json",
+ "template_zip": "workspace/downloads/pagoda-template/PagodaTemplate.zip",
+ "usmap": "workspace/downloads/usmap-tutorial/Mappings.usmap",
+ "expected_game_build": {
+  "steam_buildid": "26577163",
+  "product_version": "++brainjar+release-CL-35298"
+ }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dead as Disco Asset Inspect"
+  short_description: "Read the game's cooked assets, our cooked mods and the UE source"
+  default_prompt: "Use $dad-asset-inspect to check how Dead as Disco sets up an asset, or what the engine does, before answering."
+policy:
+  allow_implicit_invocation: true

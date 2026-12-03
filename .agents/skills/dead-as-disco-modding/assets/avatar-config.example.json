@@ -1,0 +1,35 @@
+{
+ "schema": "dadmod.avatar/1",
+ "name": "MyAvatar",
+ "mode": "slot",
+ "display_name": "My Avatar",
+ "description": "Converted with dadmod",
+ "source": {
+  "path": "../avatars/MyAvatar.glb"
+ },
+ "license": {
+  "author": "ORIGINAL AUTHOR",
+  "license": "SEE SOURCE",
+  "redistribution_allowed": false,
+  "notes": "Check the avatar license before sharing the built pak."
+ },
+ "cleanup": {
+  "exclude_objects": [
+   "Icosphere*",
+   "*Collider*"
+  ]
+ },
+ "rig": {
+  "extra_bone_map": {},
+  "chain_split": true
+ },
+ "fit": {
+  "scale": "match_pelvis"
+ },
+ "morphs": {
+  "include": [
+   "*"
+  ],
+  "exclude": []
+ }
+}

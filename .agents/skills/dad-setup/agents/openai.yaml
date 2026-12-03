@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dead as Disco Setup"
+  short_description: "Set up the Dead as Disco modding pipeline, then build a first avatar"
+  default_prompt: "Use $dad-setup to set me up for Dead as Disco modding and build my first avatar."
+policy:
+  allow_implicit_invocation: true

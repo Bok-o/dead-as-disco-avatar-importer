@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dead as Disco Game Update"
+  short_description: "Check and repair character mods after a Dead as Disco update"
+  default_prompt: "Use $dad-game-update to check whether my Dead as Disco character mods still fit the updated game."
+policy:
+  allow_implicit_invocation: true
