@@ -76,8 +76,7 @@ installed it): extracting 1.3 over it leaves two old files in `ue4ss/UE4SS_Signa
 `FName_Constructor.lua`) that stop UE4SS from starting its mods. Also remove character mods and logic mods made for the
 older game build.
 
-Tested on this update: one avatar rebuilt this way works in game on the author's machine. Two more load and register
-with the slot loader, but how they look in game is not confirmed yet.
+Tested on this update: three avatars rebuilt this way work in game on the author's machine.
 
 ## Doing it by hand
 Clone the repository and run everything from `.agents/skills/dead-as-disco-modding/scripts` as `python -m dadmod ...`
@@ -104,9 +103,8 @@ does and [the modding skill](.agents/skills/dead-as-disco-modding/SKILL.md) for 
   (a Resonite install, a .NET build, an extractor) described in
   [the Resonite import notes](.agents/skills/dead-as-disco-modding/references/resonite-import.md).
 - Extra character slots need UE4SS and the Character Slots Loader. dadmod installs both from the zips you download.
-- What has been tested: builds and installs were verified in game on the author's machine with several avatars before
-  Winter Lights and with one avatar since. The
-  setup flow was tested offline on a copy of the repository, not yet on a clean machine. The
+- What has been tested: builds and installs were verified in game on the author's machine with several avatars,
+  three of them on Winter Lights. The setup flow was tested offline on a copy of the repository, not yet on a clean machine. The
   [research ledger](.agents/skills/dead-as-disco-modding/references/research-ledger.md) records every finding with its
   evidence grade.
 
