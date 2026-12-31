@@ -4,7 +4,7 @@ dadmod builds one character mod from one avatar and one JSON config. Everything 
 `workspace/` folder. The game folder changes only through the reversible install step, into
 `Pagoda/Content/Paks/~mods/` (and, for UE4SS and the slot loader, `Pagoda/Binaries/Win64` and `LogicMods`).
 
-Three tools do the work: **Blender** refits the avatar to the game's skeleton, **Unreal Editor 5.7.4** imports it and
+Three tools do the work: **Blender** refits the avatar to the game's skeleton, **Unreal Editor 5.8.4** imports it and
 builds materials and physics, and **Unreal's cook** produces the game's container format.
 
 ```
@@ -13,9 +13,10 @@ avatar -> snapshot -> blender -> unreal -> cook -> package -> qa -> install -> i
 
 ## Before the first build
 `dadmod doctor` lists what a first build needs; `dadmod setup` puts it in place (see the README). The pieces:
-- **Game, Unreal 5.7.4, Visual Studio C++ tools, Blender, .NET SDK, Python** are installed by you.
+- **Game, Unreal 5.8.4, Visual Studio C++ tools, Blender, .NET SDK, Python** are installed by you.
 - **The template** (`PagodaTemplate.zip`) is a starter Unreal project from the community modding tutorial. It supplies
-  the project layout, the C++ class stubs that match the game's cosmetic classes, and the KawaiiPhysics plugin.
+  the project layout, cosmetic class stubs and the KawaiiPhysics plugin. `setup template --apply` extracts a fresh
+  project under `authoring_project` and sets its engine association to 5.8.
 - **UE4SS and the probe** let the game write a **mapping file** (`.usmap`) when you start it once. Unreal's unversioned
   asset data cannot be read without it.
 - **The asset inspector** (`ue-asset-cli`, built from this repository) reads the game's cooked assets, and builds the
@@ -29,6 +30,7 @@ not match, the build stops. The original is never touched.
 
 **Blender** (`scripts/blender/adapt_avatar.py`). Each step is recorded in `adapt-report.json`:
 - reads the target bones, imports the avatar and drops the objects named in `cleanup.exclude_objects`;
+- optionally poses linear strands with `secondary.rest_curve` before fitting the avatar;
 - bakes the resting face and any active shape keys and pose into the rest mesh, and checks its skinning against Blender's;
 - maps the humanoid bones, orients and scales the avatar, and fits it to Charlie's proportions (`fit.scale`);
 - finds hair and cloth chains under the head, and, if enabled, breast, butt and tail bones;

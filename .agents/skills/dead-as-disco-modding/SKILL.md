@@ -1,6 +1,6 @@
 ---
 name: dead-as-disco-modding
-description: Turn a humanoid avatar (FBX, BLEND, GLB/GLTF, VRM or a Resonite package) into a Dead as Disco character mod with the dadmod pipeline, and install, update or remove it. Covers the avatar config, the Blender fit to the game skeleton, Unreal 5.7 import with the game's toon materials, KawaiiPhysics hair, a baked resting face and an automatic blink, the unversioned IoStore cook, Character Slots Loader slots or Charlie replacement, and reversible checksummed installs. Use for any request to put an avatar into Dead as Disco or to change how an imported character looks, moves or is installed. Use dad-avatar-qa for checks and in-game test hand-offs, dad-asset-inspect to read game assets, and dad-game-update after a game update. Not for other games or general Unreal/Blender work.
+description: Turn a humanoid avatar (FBX, BLEND, GLB/GLTF, VRM or a Resonite package) into a Dead as Disco character mod with the dadmod pipeline, and install, update or remove it. Covers the avatar config, the Blender fit to the game skeleton, Unreal 5.8 import with the game's toon materials, KawaiiPhysics hair, a baked resting face and an automatic blink, the unversioned IoStore cook, Character Slots Loader slots or Charlie replacement, and reversible checksummed installs. Use for any request to put an avatar into Dead as Disco or to change how an imported character looks, moves or is installed. Use dad-avatar-qa for checks and in-game test hand-offs, dad-asset-inspect to read game assets, and dad-game-update after a game update. Not for other games or general Unreal/Blender work.
 ---
 
 # Dead as Disco character modding
@@ -12,7 +12,7 @@ game folder changes only through manifest-driven, reversible installs into `Pago
 On a new machine or a fresh clone, use the `dad-setup` skill: it walks through everything below.
 
 1. Read the repository `AGENTS.md`: rules for game files, source avatars, publishing and in-game testing.
-2. Machine config: copy `assets/local.example.json` to `workspace/local.json` and set the game, Unreal Engine 5.7.4,
+2. Machine config: copy `assets/local.example.json` to `workspace/local.json` and set the game, Unreal Engine 5.8.4,
    Blender, authoring template, and mappings (`.usmap`) paths. Then `python -m dadmod doctor`.
 3. Slot mode needs UE4SS and the Character Slots Loader in the game. The owner downloads them (Nexus needs a browser
    login); `python -m dadmod install-archive` installs an archive reversibly.
@@ -58,10 +58,10 @@ Run every command from `scripts/` as `python -m dadmod ...`. Do not add `-I`: is
   shows one version at a time with `ShowMaterialSection`, so no morph target is active at run time. The game's toon
   base material lacks `bUsedWithMorphTargets`, and Unreal draws the sections an active morph deforms with its default
   material; method `morph` (SetMorphTarget) is only for materials that allow morph targets.
-- Open the authoring project only with the engine in `ue_root` (5.7.4). Assets saved by a newer editor cannot be
+- Open the authoring project only with the engine in `ue_root` (5.8.4). Assets saved by a newer editor cannot be
   loaded by an older one.
 - Slot mode adds `PPCD_<Name>` with the gameplay tag `Progression.PlayerCosmetics.Charlie.BodyType.<Name>`, a chunk
-  label, and `info.json` for the Character Slots Loader. The cook is unversioned IoStore from Unreal 5.7.4 (the game
+  label, and `info.json` for the Character Slots Loader. The cook is unversioned IoStore from Unreal 5.8.4 (the game
   is unversioned); the package stage refuses a container that holds anything outside the mod's own folder.
 
 ## References

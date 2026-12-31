@@ -56,7 +56,7 @@ static class Program
     }
 
     static void Usage() => Console.Error.WriteLine(@"ue-asset-cli <info|list|json|export> --game <ContentPaksDir> [options]
-  common:  --engine GAME_UE5_7  --usmap <file.usmap>  --oodle <oo2core_9_win64.dll>  --aes 0x...  --project <Name>
+  common:  --engine GAME_UE5_8  --usmap <file.usmap>  --oodle <oo2core_9_win64.dll>  --aes 0x...  --project <Name>
   list:    [--filter <regex>] [--limit N]
   json:    <package path>... [--out <file.json>]          (path like /Game/X/Y or Project/Content/X/Y)
   export:  <package path>... --out <dir> [--format gltf|uemodel|psk] [--no-materials]");
@@ -68,7 +68,7 @@ static class Program
     {
         var oodle = Opts.GetValueOrDefault("oodle");
         if (oodle != null) OodleHelper.Initialize(oodle);
-        var engine = Enum.Parse<EGame>(Opt("engine", "GAME_UE5_7"));
+        var engine = Enum.Parse<EGame>(Opt("engine", "GAME_UE5_8"));
         var search = Opts.ContainsKey("recursive") ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
         DefaultFileProvider p;
         if (Opts.TryGetValue("extra-dir", out var extra))

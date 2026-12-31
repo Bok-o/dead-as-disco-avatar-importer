@@ -1,7 +1,7 @@
 # dadmod: your avatar as a Dead as Disco character
 
 dadmod turns a humanoid avatar (FBX, BLEND, GLB/GLTF or VRM) into a character mod for Dead as Disco: a Blender fit to
-the game skeleton, an Unreal Engine 5.7 import with the game's toon materials, physics hair, a resting face and an
+the game skeleton, an Unreal Engine 5.8 import with the game's toon materials, physics hair, a resting face and an
 automatic blink, an IoStore cook, and checksummed installs that can be undone.
 
 You drive it through a coding agent (Claude Code or OpenAI Codex): paste the prompt below and the agent sets everything
@@ -39,7 +39,7 @@ Claude Code or Codex.
 
   | Install | Why |
   |---|---|
-  | Unreal Engine **5.7.4** through the Epic Games Launcher (a large download) | cooks the mod; newer versions cannot be used |
+  | Unreal Engine **5.8.4** through the Epic Games Launcher (a large download) | matches the Winter Lights game build |
   | Visual Studio 2022 with the C++ tools | Unreal compiles dadmod's editor plugin |
   | Blender | fits your avatar to the game skeleton |
   | .NET SDK 10 | builds the asset inspector |
@@ -47,7 +47,7 @@ Claude Code or Codex.
 
 - Download three files and save them where the agent says: the starter Unreal project from the community modding
   tutorial (`PagodaTemplate.zip`), UE4SS (the plain `UE4SS_v...zip`, not the `zDEV` one) and, for extra character
-  slots, the Character Slots Loader from Nexus (a free login is needed).
+  slots, the Character Slots Loader **1.3 or newer** from Nexus (a free login is needed).
 - Start the game once and close it. UE4SS and a small probe write the mapping file dadmod needs.
 - Choose your avatar: a file in `workspace/avatars/`, or a path you give.
 - Say yes before each step that writes anything. The agent explains what it will write first.
@@ -62,6 +62,22 @@ Claude Code or Codex.
 
 It stops after the offline checks. Installing the mod and testing it in game is the next step: ask the agent for it.
 For later sessions open the agent in the cloned folder, so it finds its instructions and skills by itself.
+
+## Upgrading for Winter Lights
+
+The 15 December 2026 update requires UE 5.8.4. Older cooks can crash the game. Keep your old project separate.
+In `workspace/local.json` set `ue_root` to the new engine and `authoring_project` to a new path such as
+`workspace/authoring/Pagoda-5.8`. From the scripts directory, run `python -m dadmod setup template --apply`
+to reuse the verified template zip. Refresh the game mappings and skeleton manifest, then run `prepare`,
+a full `build` and `qa` before testing.
+
+Replace Character Slots Loader 1.2 with 1.3. Remove 1.2 first (`python -m dadmod uninstall archive-csl` if dadmod
+installed it): extracting 1.3 over it leaves two old files in `ue4ss/UE4SS_Signatures` (`StaticConstructObject.lua` and
+`FName_Constructor.lua`) that stop UE4SS from starting its mods. Also remove character mods and logic mods made for the
+older game build.
+
+Tested on this update: one avatar rebuilt this way works in game on the author's machine. Two more load and register
+with the slot loader, but how they look in game is not confirmed yet.
 
 ## Doing it by hand
 Clone the repository and run everything from `.agents/skills/dead-as-disco-modding/scripts` as `python -m dadmod ...`
@@ -81,14 +97,15 @@ python -m dadmod install  workspace/configs/<Name>.json --dry-run     # game clo
 does and [the modding skill](.agents/skills/dead-as-disco-modding/SKILL.md) for the full workflow.
 
 ## Limits
-- Windows only. Unreal Engine 5.7.4 exactly, because that is the game's engine version.
+- Windows only. Unreal Engine 5.8.4 exactly, because that is the game's engine version.
 - A mod is cooked for one game build. After a game update it can vanish or misbehave; the
   [dad-game-update](.agents/skills/dad-game-update/SKILL.md) skill covers what to do.
 - Avatars from `.glb`, `.gltf`, `.vrm`, `.fbx` and `.blend` build directly. A Resonite package needs extra tools
   (a Resonite install, a .NET build, an extractor) described in
   [the Resonite import notes](.agents/skills/dead-as-disco-modding/references/resonite-import.md).
 - Extra character slots need UE4SS and the Character Slots Loader. dadmod installs both from the zips you download.
-- What has been tested: builds and installs were verified in game on the author's machine with several avatars. The
+- What has been tested: builds and installs were verified in game on the author's machine with several avatars before
+  Winter Lights and with one avatar since. The
   setup flow was tested offline on a copy of the repository, not yet on a clean machine. The
   [research ledger](.agents/skills/dead-as-disco-modding/references/research-ledger.md) records every finding with its
   evidence grade.

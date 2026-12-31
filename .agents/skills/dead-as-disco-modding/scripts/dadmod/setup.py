@@ -14,11 +14,12 @@ import json
 import os
 import shutil
 import subprocess
+import uuid
 
-from . import checklist, detect
+from . import authoring, checklist, detect
 from . import inspect as inspect_mod
 from . import skeleton_manifest
-from .config import load_local, load_local_or_detect
+from .config import LOCAL_DEFAULTS, load_local, load_local_or_detect
 from .install import Installer, archive_files, check_install_id
 from .util import read_json, sha256_file, write_json
 
@@ -30,7 +31,7 @@ INFO_MESHES = [_M + "SK_Charlie"] + REF_MESHES
 
 STEPS = ["local-config", "template", "ue4ss", "csl", "probe", "usmap", "ue-asset-cli", "manifest"]
 ITEM = {"template": "template", "ue4ss": "ue4ss", "csl": "csl", "usmap": "usmap", "ue-asset-cli": "ue_asset_cli", "manifest": "skeleton_manifest"}
-WAIT_ON = {"ue4ss": ["local-config"], "csl": ["ue4ss"], "probe": ["ue4ss"], "usmap": ["probe"], "ue-asset-cli": ["local-config"], "manifest": ["usmap", "ue-asset-cli"]}
+WAIT_ON = {"template": ["local-config"], "ue4ss": ["local-config"], "csl": ["ue4ss"], "probe": ["ue4ss"], "usmap": ["probe"], "ue-asset-cli": ["local-config"], "manifest": ["usmap", "ue-asset-cli"]}
 
 
 class SetupError(Exception):
@@ -73,7 +74,8 @@ def step_local_config(a, repo, skill, apply):
         raise SetupError("; ".join(bad))
     bid, ver = detect.game_build_info(found["game_dir"], pre["game"]["steam_app_id"])
     cfg = {"schema": "dadmod.local/1", "game_dir": found["game_dir"], "ue_root": found["ue_root"], "blender": found["blender"],
-           "template_zip": pre["template"]["save_to"], "expected_game_build": {"steam_buildid": bid, "product_version": ver}}
+           "authoring_project": LOCAL_DEFAULTS["authoring_project"], "template_zip": pre["template"]["save_to"],
+           "expected_game_build": {"steam_buildid": bid, "product_version": ver}}
     exists = os.path.exists(a.local)
     info = {"writes": _rel(a.local, repo), "values": cfg, "exists": exists}
     if exists and not a.force:
@@ -87,26 +89,52 @@ def step_local_config(a, repo, skill, apply):
 
 def step_template(a, repo, skill, apply):
     loc = _need_local(a, repo)
-    pre = read_json(os.path.join(skill, "assets", "prerequisites.json"))["template"]
+    prerequisites = read_json(os.path.join(skill, "assets", "prerequisites.json"))
+    pre = prerequisites["template"]
+    series = prerequisites["unreal"]["version"].rsplit(".", 1)[0]
+    ap = loc["authoring_project"]
+    if os.path.exists(ap):
+        problem = checklist.project_problem(loc, series)
+        if problem:
+            raise SetupError(f"{problem} Existing folder left untouched.")
+        return {"state": "done", "detail": f"authoring project already set up for UE {series}"}
+
     dest = loc.get("template_zip") or os.path.join(repo, pre["save_to"])
-    cur = checklist.run(loc, repo, skill)
-    item = next(i for i in cur if i["id"] == "template")
-    if item["state"] == "ok" and not a.src:
-        return {"state": "done", "detail": item["detail"]}
-    if not a.src:
-        return {"state": "waiting", "detail": "the owner downloads the file; then run this step with --from PATH if it is not at the expected place", "link": pre["link"], "saves_to": pre["save_to"]}
-    if not os.path.exists(a.src):
-        raise SetupError(f"{a.src} does not exist")
-    size = os.path.getsize(a.src)
+    src = a.src or dest
+    if not os.path.isfile(src):
+        if a.src:
+            raise SetupError(f"{src} does not exist")
+        return {"state": "waiting", "detail": "download the template or pass --from PATH", "link": pre["link"], "saves_to": dest}
+    size = os.path.getsize(src)
     if size != pre["size"]:
         raise SetupError(f"size is {size}, expected {pre['size']}: incomplete or a different file")
-    if sha256_file(a.src) != pre["sha256"]:
+    if sha256_file(src) != pre["sha256"]:
         raise SetupError("SHA-256 differs from the pinned one: a different version of the file")
+    copy_zip = os.path.normcase(os.path.abspath(src)) != os.path.normcase(os.path.abspath(dest))
     if apply:
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        if os.path.abspath(a.src) != os.path.abspath(dest):
-            shutil.copy2(a.src, dest)
-    return {"state": "applied" if apply else "ready", "detail": f"verified; copy to {_rel(dest, repo)}", "writes": _rel(dest, repo)}
+        parent = os.path.dirname(ap)
+        os.makedirs(parent, exist_ok=True)
+        # Stage beside the destination so a failed extraction never looks like a prepared project.
+        temp = os.path.join(parent, ".template-" + uuid.uuid4().hex)
+        os.mkdir(temp)
+        try:
+            pairs = archive_files(src, "", os.path.join(temp, "template"))
+            projects = [path for path, _ in pairs if os.path.basename(path) == "Pagoda.uproject"]
+            if len(projects) != 1:
+                raise SetupError("expected one Pagoda.uproject in the template")
+            project = projects[0]
+            data = read_json(project)
+            data["EngineAssociation"] = series
+            write_json(project, data)
+            authoring.fix_stubs(os.path.dirname(project))
+            if copy_zip:
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.copy2(src, dest)
+            os.rename(os.path.dirname(project), ap)
+        finally:
+            shutil.rmtree(temp)
+    return {"state": "applied" if apply else "ready", "detail": f"verified template, create UE {series} project",
+            "writes": [_rel(ap, repo)] + ([_rel(dest, repo)] if copy_zip else [])}
 
 
 def _install(loc, repo, inst_id, pairs, meta, apply, allow_replace=False):

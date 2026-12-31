@@ -4,9 +4,11 @@ The avatar config is portable (no machine paths except source.path, which may be
 The local config holds machine paths and is never committed (lives in the gitignored workspace).
 """
 import copy
+import math
 import os
 import re
 
+from . import detect
 from .util import read_json
 
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,31}$")
@@ -46,7 +48,7 @@ AVATAR_DEFAULTS = {
                   # the inherited toon permutation samples Base Color/Normal as virtual textures (Charlie's are VT)
                   "toon_virtual_textures": True},
     # secondary.kawaii: per-anchor KawaiiPhysics overrides for the chains found under that anchor, e.g. {"pelvis": {"gravity": [0, 0, -400]}}
-    "secondary": {"enabled": True, "anchors": ["head"], "min_bones": 2, "max_chains": 10, "exclude": None, "kawaii": {}},
+    "secondary": {"enabled": True, "anchors": ["head"], "min_bones": 2, "max_chains": 10, "exclude": None, "rest_curve": [], "kawaii": {}},
     # soft-body jiggle (opt-in): the avatar's breast / butt bones are mapped onto def_breast_* / def_buttock_* and each is
     # simulated as a single-bone KawaiiPhysics chain with a dummy tip. kawaii overrides physics.kawaii for those chains:
     # lower damping = more bounces, stiffness = how hard it springs back, world_damping_* = how much body movement it
@@ -71,7 +73,7 @@ AVATAR_DEFAULTS = {
 LOCAL_DEFAULTS = {
     "schema": "dadmod.local/1",
     "workspace": "workspace",
-    "authoring_project": "workspace/authoring/Pagoda",
+    "authoring_project": f"workspace/authoring/Pagoda-{detect.UE_SERIES}",
     "skeleton_manifest": "workspace/manifests/skeleton-manifest.json",
     "template_ppcd": "/Game/Pagoda/Characters/Player/ModdedCharacters/TestCharacter/PPCD_TestCharacter",
     "template_label": "/Game/CharacterSlot",
@@ -154,6 +156,27 @@ def load_avatar(path):
                 errs.append(f"jiggle.{region}.kawaii.{k}: unknown setting")
             elif not isinstance(v, num) or v < 0 or (k != "radius" and k != "limit_angle" and v > 1):
                 errs.append(f"jiggle.{region}.kawaii.{k} must be a number" + (" in [0, 1]" if k not in ("radius", "limit_angle") else " >= 0"))
+    curves = cfg["secondary"].get("rest_curve")
+    if not isinstance(curves, list):
+        errs.append("secondary.rest_curve must be a list")
+    else:
+        roots = set()
+        for i, curve in enumerate(curves):
+            key = f"secondary.rest_curve[{i}]"
+            if not isinstance(curve, dict) or set(curve) != {"root", "profile", "dip_deg", "lift_deg"}:
+                errs.append(f"{key} must specify root, profile, dip_deg and lift_deg only")
+                continue
+            root = curve["root"]
+            if not isinstance(root, str) or not root.strip() or root in roots:
+                errs.append(f"{key}.root must be a unique non-empty source bone name")
+            else:
+                roots.add(root)
+            if curve["profile"] != "s_curve":
+                errs.append(f"{key}.profile must be s_curve")
+            for angle in ("dip_deg", "lift_deg"):
+                v = curve[angle]
+                if type(v) not in num or not math.isfinite(v) or v < 0:
+                    errs.append(f"{key}.{angle} must be a finite nonnegative number")
     sk = cfg["secondary"].get("kawaii")
     if not isinstance(sk, dict):
         errs.append("secondary.kawaii must map an anchor bone to KawaiiPhysics settings")
@@ -187,7 +210,7 @@ def load_avatar(path):
 
 def _resolve_local(raw, repo_root):
     cfg = _merge(LOCAL_DEFAULTS, raw)
-    for k in ("workspace", "authoring_project", "skeleton_manifest", "template_zip", "usmap"):
+    for k in ("workspace", "authoring_project", "skeleton_manifest", "template_zip", "usmap", "retoc"):
         if cfg.get(k) and not os.path.isabs(cfg[k]):
             cfg[k] = os.path.normpath(os.path.join(repo_root, cfg[k]))
     return cfg
@@ -208,10 +231,8 @@ def load_local_or_detect(path, repo_root):
     if os.path.exists(path):
         raw = read_json(path)
         # a config written by hand may lack paths; fill the gaps from detection so the checklist can still say what is found
-        from . import detect
         found = detect.detect()
         for k, v in found.items():
             raw.setdefault(k, v)
         return _resolve_local(raw, repo_root), "file"
-    from . import detect
     return _resolve_local(detect.detect(), repo_root), "detected"

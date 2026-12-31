@@ -23,7 +23,7 @@ not loaded the skills, read the `SKILL.md` a task points to.
 ## Running
 From `.agents/skills/dead-as-disco-modding/scripts`: `python -m dadmod <command>` (not `python -I`, which drops the
 package from the import path). `--local` defaults to `workspace/local.json`. Commands: `doctor`, `setup`, `new-config`, `prepare`, `build`,
-`qa`, `preview`, `install`, `verify`, `status`, `uninstall`, `logs`, `deps`, `inspect`, `install-archive`, `install-dir`,
+`qa`, `preview`, `install`, `verify`, `status`, `uninstall`, `logs`, `deps`, `check-imports`, `inspect`, `install-archive`, `install-dir`,
 `publish-check`.
 
 ## Where to start

@@ -13,6 +13,7 @@ job.json (written by dadmod orchestrator) keys:
   rig                 {bone_map:{charlie_bone: source_bone}, extra_bone_map:{source_glob: target_bone},
                        chain_split:bool, max_influences:int, align_spine:bool}
   fit                 {scale: "source"|"match_height"|float, bake_active_shape_keys:bool}
+  secondary           {anchors:[target_bone], rest_curve:[{root, profile, dip_deg, lift_deg}], kawaii:{...}}
   morphs              {include:[glob], exclude:[glob]}
   jiggle              {breast|butt: {enabled:bool, bones:{target_bone: source_bone}, weight_scale:float, kawaii:{...}}}: soft-body bones mapped
                        onto def_breast_* / def_buttock_* and simulated as single-bone KawaiiPhysics chains
@@ -183,6 +184,77 @@ if not meshes or not arms:
 for o in meshes:
     if o.data.users > 1:
         o.data = o.data.copy()
+
+SEC = {"enabled": True, "anchors": ["head"], "min_bones": 2, "max_chains": 10, "min_weight": 1.0,
+       "exclude": ["*eye*", "*jaw*", "*tongue*", "*teeth*", "*tooth*", "*lid*", "*brow*", "*mouth*", "*lip*", "*cheek*",
+                   "*nose*", "*scalp*", "*_end", "*_end.*", "*root*"],
+       **JOB.get("secondary", {})}
+
+
+def excluded_bone(name):
+    return any(fnmatch.fnmatchcase(name.lower(), p.lower()) for p in SEC["exclude"])
+
+
+def bend_strand(curve, used):
+    """Pose a linear source strand before the ordinary pose, shape key and normal bake."""
+    if curve["profile"] != "s_curve":
+        raise ValueError(f"unknown rest_curve profile: {curve['profile']}")
+    root = curve["root"]
+    matches = [arm for arm in arms if root in arm.pose.bones]
+    if len(matches) != 1:
+        raise ValueError(f"rest_curve {root!r}: expected one source armature, found {len(matches)}")
+    arm = matches[0]
+    chain = [arm.pose.bones[root]]
+    while True:
+        children = [b for b in chain[-1].children if not excluded_bone(b.name)]
+        if not children:
+            break
+        if len(children) > 1:
+            raise ValueError(f"rest_curve {root!r}: strand branches at {chain[-1].name}")
+        chain.append(children[0])
+    if len(chain) < 2 or excluded_bone(root):
+        raise ValueError(f"rest_curve {root!r}: need at least two non-excluded source bones")
+    for bone in chain:
+        key = (arm.name, bone.name)
+        if key in used:
+            raise ValueError(f"rest_curve {root!r}: overlapping strands at {bone.name}")
+        used.add(key)
+
+    # Positive rotation around this lateral axis lifts a rearward strand even on a yawed rig.
+    world = arm.matrix_world.copy()
+    inv = world.inverted()
+    original = [world @ b.matrix for b in chain]
+    axis = (original[-1].translation - original[0].translation).cross(Vector((0, 0, 1)))
+    if axis.length < 1e-6:
+        raise ValueError(f"rest_curve {root!r}: no horizontal direction for the bend plane")
+    axis.normalize()
+    split = max(1, round(len(chain) / 3))
+    transform = Matrix.Identity(4)
+    angles = {}
+    for i, bone in enumerate(chain):
+        # Differences of smoothstep partition each total with eased starts and ends.
+        if i < split:
+            j, count, total = i, split, -curve["dip_deg"]
+        else:
+            j, count, total = i - split, len(chain) - split, curve["lift_deg"]
+        a, b = j / count, (j + 1) / count
+        angle = total * (b * b * (3 - 2 * b) - a * a * (3 - 2 * a))
+        pivot = original[i].translation
+        transform = transform @ Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(angle), 4, axis) @ Matrix.Translation(-pivot)
+        target = inv @ transform @ original[i]
+        bone.matrix = target
+        # Blender converts the next matrix relative to the evaluated parent.
+        bpy.context.view_layer.update()
+        if abs(bone.matrix.to_quaternion().dot(target.to_quaternion())) < 1 - 1e-6:
+            raise ValueError(f"rest_curve {root!r}: could not pose {bone.name}, check constraints")
+        angles[bone.name] = round(angle, 6)
+    return {**curve, "angles_deg": angles, "root_m": list(world @ chain[0].head),
+            "tip_joint_m": list(world @ chain[-1].head), "tip_end_m": list(world @ chain[-1].tail)}
+
+
+if SEC["enabled"] and SEC.get("rest_curve"):
+    curved_bones = set()
+    step("rest_curve", strands=[bend_strand(curve, curved_bones) for curve in SEC["rest_curve"]])
 
 # ----------------------------------------------------------------------------- source bones (posed world)
 SRC = {}  # bone name -> {arm, parent, head(world Vector), tail, A(world skin matrix 4x4 np)}
@@ -840,10 +912,6 @@ step("target_joints", rules={n: how[n] for n in target_names})
 # Non-humanoid source chains (hair strands, braids, skirts...) are mapped onto spare chains that already exist in the
 # game skeleton under the same anchor bone (e.g. head -> hair_01_b_l ...), so the mesh stays compatible with the shipped
 # skeleton. Their joints take the avatar's positions; rotations are the skeleton's, swung to follow the avatar strand.
-SEC = {"enabled": True, "anchors": ["head"], "min_bones": 2, "max_chains": 10, "min_weight": 1.0,
-       "exclude": ["*eye*", "*jaw*", "*tongue*", "*teeth*", "*tooth*", "*lid*", "*brow*", "*mouth*", "*lip*", "*cheek*",
-                   "*nose*", "*scalp*", "*_end", "*_end.*", "*root*"],
-       **JOB.get("secondary", {})}
 SEC_MAP = {}   # source key -> target bone
 PHYS = {"chains": [], "collision": None}
 if SEC["enabled"]:
@@ -853,10 +921,6 @@ if SEC["enabled"]:
             tot = sum(w for _, w in r) or 1.0
             for k, w in r:
                 wsum[k] = wsum.get(k, 0.0) + w / tot
-
-    def sec_excluded(k):
-        nm = SRC[k]["bone"].lower()
-        return any(fnmatch.fnmatchcase(nm, p.lower()) for p in SEC["exclude"])
 
     def follow_target(k):
         # same rule as the weight fallback: nearest mapped ancestor, else the joint nearest to the rig's top bone
@@ -879,7 +943,7 @@ if SEC["enabled"]:
     for anchor in SEC["anchors"]:
         if anchor not in POS:
             continue
-        group = [k for k in SRC if k not in ALIAS and not sec_excluded(k) and follow_target(k) == anchor]
+        group = [k for k in SRC if k not in ALIAS and not excluded_bone(SRC[k]["bone"]) and follow_target(k) == anchor]
         gset = set(group)
         kidsG = {k: [c for c in group if parent_of(c) == k] for k in group}
         starts = [k for k in group if parent_of(k) not in gset or len(kidsG.get(parent_of(k), [])) > 1]
@@ -1198,9 +1262,9 @@ step("weights", meshes=wstats)
 
 # ----------------------------------------------------------------------------- blink as open / half / closed sections
 # The game's toon base material (MM_DiscoCharacterBase) lacks bUsedWithMorphTargets, and Unreal draws the sections an
-# active morph target deforms with its default material (UE 5.7 FSkeletalMeshSceneProxy::UpdateMorphMaterialUsage_
-# GameThread). So the blink is not a run-time morph: the faces the blink shape moves are split off into their own
-# material slots three times over (open = the original faces, half closed, closed), and the post-process AnimBlueprint
+# active morph target deforms with its default material in FSkeletalMeshSceneProxy::UpdateMorphMaterialUsage_GameThread
+# (read for 5.7; re-check for 5.8). The blink instead splits the affected faces into their own material slots
+# three times over (open = the original faces, half closed, closed), and the post-process AnimBlueprint
 # shows one copy at a time (ShowMaterialSection). Each copy slot reuses the original slot's material instance in Unreal.
 BLINK = JOB.get("blink") or {}
 BLINK_SECTIONS = {}  # copy material name -> {"base": material name, "state": 0 open | 1 half | 2 closed}

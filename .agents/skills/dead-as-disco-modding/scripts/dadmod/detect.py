@@ -6,6 +6,11 @@ import re
 import shutil
 import subprocess
 
+from .util import read_json
+
+UE_VERSION = read_json(os.path.join(os.path.dirname(__file__), "../../assets/prerequisites.json"))["unreal"]["version"]
+UE_SERIES = UE_VERSION.rsplit(".", 1)[0]
+
 
 def _norm(p):
     return os.path.normpath(p).replace("\\", "/")
@@ -47,16 +52,17 @@ def find_game():
 
 
 def find_unreal():
-    """An Unreal Engine 5.7 install registered by the Epic Games Launcher, or one in the default location."""
+    """Find the required Unreal series via the Epic Games Launcher or its default location."""
+    app = "UE_" + UE_SERIES
     dat = os.path.join(os.environ.get("PROGRAMDATA", r"C:\ProgramData"), "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat")
     cands = []
     try:
         for e in json.load(open(dat, encoding="utf-8")).get("InstallationList", []):
-            if str(e.get("AppName", "")).startswith("UE_5.7"):
+            if e.get("AppName") == app:
                 cands.append(e.get("InstallLocation", ""))
     except Exception:
         pass
-    cands.append(r"C:\Program Files\Epic Games\UE_5.7")
+    cands.append(os.path.join(r"C:\Program Files\Epic Games", app))
     for c in cands:
         if c and os.path.exists(os.path.join(c, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe")):
             return _norm(c)

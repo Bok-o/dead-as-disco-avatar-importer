@@ -12,7 +12,7 @@ A cooked character mod has no code, but it is tied to the game build it was made
 2. **Class layouts.** Its property data is unversioned: it was written for the exact class layouts of the game build
    (described by the mapping file, `.usmap`), including the game's own cosmetic classes
    (`PagodaPlayerCosmeticDefinition`, `PlayerCosmeticModifier_BodyTypeMeshSwap`, ...).
-3. **Engine version.** It was cooked with Unreal 5.7.4 for a game built on 5.7.4.
+3. **Engine version.** Winter Lights requires a fresh cook with Unreal 5.8.4.
 4. **Third-party runtime.** Slot mode needs UE4SS and the Character Slots Loader, which have their own releases and
    can break with a game update.
 
@@ -51,8 +51,10 @@ baseline points at the old build's dumps, so do not clear that cache across an u
    | REVIEW package | a referenced asset changed content | read the listed differences (`deps check NAME --max 40`; the baseline names the old build's dump file, the new one is in the current build's cache) and decide whether the mod's assumption still holds: parent material parameters and switches, bone names, physics bodies |
    | Nothing changed, but the owner sees a problem | not caused by what the mod references | dad-avatar-qa triage |
 
-   None of these has happened in this project yet. The tools were tested against a simulated change only; update this
-   table with what a real update shows.
+   Winter Lights (build 27436973) changed the engine. Set `ue_root` to UE 5.8.4, choose a fresh
+   `authoring_project` path, run `dadmod setup template --apply` and `dadmod prepare CONFIG`. Preserve
+   the previous project and dependency baseline. Replace Character Slots Loader 1.2 with 1.3 (uninstall 1.2 first:
+   its old signature files stop UE4SS). Then rebuild, run `dadmod check-imports NAME` and test in game.
 4. **Smallest correct change.** Fix what step 3 found, nothing else. Update `expected_game_build` in `local.json` once
    the checks pass.
 5. **Rebuild and check:** `dadmod build CONFIG`, `dadmod qa CONFIG` (dad-avatar-qa). Even with nothing BROKEN, a

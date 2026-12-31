@@ -1,0 +1,37 @@
+{
+  "5.8.4": {
+    "changelist": 37485,
+    "header_sha256_lf": "ae0726a148f350ffdfcff994c8d5c30cf3a242f0d0ccaa55feaeb5bb854da00d",
+    "modules": {
+      "GameplayProgression": {
+        "dependencies": ["Core", "CoreUObject", "Engine", "StructUtils"],
+        "includes": ["CoreMinimal.h", "StructUtils/InstancedStruct.h"],
+        "types": [
+          "EPagodaProgressionPurchasableItemState",
+          "UPagodaProgressionVariableDef",
+          "UPagodaProgressionValueStateDef",
+          "UPagodaProgressionPurchasableItemStateDef",
+          "UPagodaProgressionValueDef",
+          "UPagodaProgressionPurchasableItemDef"
+        ]
+      },
+      "PagodaCore": {
+        "dependencies": ["Core", "CoreUObject", "Engine", "GameplayTags", "GameplayAbilities", "GameplayProgression"],
+        "includes": [
+          "CoreMinimal.h", "Engine/DataAsset.h", "Engine/SkeletalMesh.h", "Engine/Texture2D.h",
+          "GameplayTagContainer.h", "GameplayEffectTypes.h", "GameplayProgressionTypes.h"
+        ],
+        "types": [
+          "EPagodaCatalogItemEnableState",
+          "EPlayerCosmeticSlot",
+          "UPagodaPlayerCosmeticModifier",
+          "UPlayerCosmeticModifier_SkeletalMeshSwap",
+          "UPlayerCosmeticModifier_BodyTypeMeshSwap",
+          "FPagodaPerBodyTypeCosmeticData",
+          "UPagodaItemDataAssetBase",
+          "UPagodaPlayerCosmeticDefinition"
+        ]
+      }
+    }
+  }
+}

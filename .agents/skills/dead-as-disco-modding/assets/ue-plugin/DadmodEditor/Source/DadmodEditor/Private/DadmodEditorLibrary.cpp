@@ -618,8 +618,8 @@ FString UDadmodEditorLibrary::AddBlinkDriver(const FString& AssetPath, const FDa
 			return Err;
 		}
 		// First update (state still -1): clear every hidden section first. The component keeps hidden-section flags per
-		// LOD across mesh swaps when the LOD count stays the same (UE 5.7 USkinnedMeshComponent::InitLODInfos), so a
-		// previous mesh's flags would otherwise hide this mesh's slots of the same index.
+		// LOD across mesh swaps when the LOD count stays the same (USkinnedMeshComponent::InitLODInfos)
+		// (read for 5.7; re-check for 5.8). A previous mesh's flags would otherwise hide this mesh's slots of the same index.
 		UK2Node_CallFunction* First = AddCall(*Graph, Math, TEXT("EqualEqual_IntInt"), X + 780, YS + 260, Err);
 		if (!First || !Wire(Schema, Get, VarName, First, TEXT("A"), Err) || !SetPinDefault(Schema, First, TEXT("B"), TEXT("-1"), Err))
 		{

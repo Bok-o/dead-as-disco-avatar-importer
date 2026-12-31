@@ -129,7 +129,7 @@ def run_qa(cfg, P, installer, config_path, loc=None):
                 if base and not props.get("bUsedWithMorphTargets"):
                     add("WARN", "toon material allows morph targets",
                         f"{base} lacks bUsedWithMorphTargets: while the blink morph is active, Unreal draws the sections it deforms with "
-                        "the engine's default material (UE 5.7 SkeletalMeshSceneProxy.cpp UpdateMorphMaterialUsage_GameThread). "
+                        "the engine's default material in SkeletalMeshSceneProxy.cpp UpdateMorphMaterialUsage_GameThread (read for 5.7; re-check for 5.8). "
                         "Use expressions.blink.method 'sections' (the default)")
                 elif base:
                     add("OK", "toon material allows morph targets", base)
@@ -155,7 +155,7 @@ def run_qa(cfg, P, installer, config_path, loc=None):
             skipped = sorted({l.split("Skipping load of", 1)[1].strip(" '.\n") for l in f if "Skipping load of" in l})
         if skipped:
             add("FAIL", "cook loaded every plugin", f"skipped {skipped}: a plugin whose .uplugin declares another EngineVersion is "
-                "skipped by unattended runs (UE 5.7 PluginManager.cpp), and assets using it cook without it")
+                "skipped by unattended runs in PluginManager.cpp (read for 5.7; re-check for 5.8), and assets using it cook without it")
         else:
             add("OK", "cook loaded every plugin", os.path.basename(cook_log))
     rs = _load(os.path.join(bdir, "cooked-refskel-compare.json"))

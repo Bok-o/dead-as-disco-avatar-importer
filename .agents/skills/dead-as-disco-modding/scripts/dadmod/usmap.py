@@ -24,8 +24,10 @@ class R:
         return v[0]
 
 
-def read(path):
-    r = R(open(path, "rb").read())
+def read(path, enums=None):
+    """Optionally fill enums with ordered (value, name) pairs for layout comparisons."""
+    with open(path, "rb") as stream:
+        r = R(stream.read())
     if r.u("H") != 0x30C4:
         raise SystemExit("not a usmap")
     ver = r.u("B")
@@ -42,9 +44,12 @@ def read(path):
         ln = d.u("H") if ver >= 2 else d.u("B")
         names.append(d.b[d.o:d.o + ln].decode("utf-8", "replace")); d.o += ln
     for _ in range(d.u("I")):  # enums
-        d.u("I")
+        key = d.u("I")
         cnt = d.u("H") if ver >= 3 else d.u("B")
-        d.o += cnt * (12 if ver >= 4 else 4)
+        if enums is None:
+            d.o += cnt * (12 if ver >= 4 else 4)
+        else:
+            enums[names[key]] = [(d.u("q") if ver >= 4 else i, names[d.u("I")]) for i in range(cnt)]
 
     def ptype():
         t = TYPES[d.u("B")] if True else None

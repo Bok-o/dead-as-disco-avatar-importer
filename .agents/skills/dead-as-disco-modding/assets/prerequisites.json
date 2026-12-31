@@ -7,9 +7,9 @@
   "note": "the full game, not Dead as Disco Demo"
  },
  "unreal": {
-  "version": "5.7.4",
+  "version": "5.8.4",
   "link": "https://store.epicgames.com/en-US/download",
-  "note": "Epic Games Launcher > Unreal Engine > Library > + > 5.7.4. Newer engines cannot be used: assets saved by a newer editor do not load in 5.7.4."
+  "note": "Epic Games Launcher > Unreal Engine > Library > + > 5.8.4. Use exactly this version for the game's unversioned cook."
  },
  "blender": {
   "link": "https://www.blender.org/download/"
@@ -33,17 +33,17 @@
  },
  "ue4ss": {
   "link": "https://github.com/UE4SS-RE/RE-UE4SS/releases",
-  "tested": "UE4SS_v4.0.0-23-gf277aab8",
-  "tested_sha256": "d9904719643f0c960600e9b58851d0ffcf530961f179315bd7f304483fdbdbdc",
+  "tested": "UE4SS_v4.0.0-47-gfc089fb5",
+  "tested_sha256": "f9c62f58d4734f3ea13fcae87b87bdcae21fab04a67942c7265ef8779c4dee51",
   "save_to": "workspace/downloads/ue4ss/",
-  "note": "the plain UE4SS_v...zip, not the zDEV one"
+  "note": "the plain UE4SS_v...zip, not the zDEV one; the tested build is under the experimental releases"
  },
  "csl": {
   "link": "https://www.nexusmods.com/deadasdisco/mods/965",
-  "tested": "1.2",
-  "tested_sha256": "1e6dba83153282a8653273b80edfdbba2d762eada0f444c2f25e539d05cb02fc",
+  "tested": "1.3",
+  "tested_sha256": "50a54310e45d85c4e1a96e436ac1b5ad7c692884981a6172f8ee8499a9f44ddb",
   "save_to": "workspace/downloads/nexus/",
-  "note": "Character Slots Loader by DHedge; a free Nexus login is needed to download"
+  "note": "Character Slots Loader by DHedge; a free Nexus login is needed to download. Version 1.2 does not work since the Winter Lights update"
  },
  "msvc": {
   "link": "https://visualstudio.microsoft.com/downloads/",

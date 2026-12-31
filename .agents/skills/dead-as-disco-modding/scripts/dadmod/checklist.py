@@ -83,7 +83,7 @@ def check_ue(c):
     pr = c.p("unreal")
     ue = c.loc.get("ue_root")
     if not ue:
-        return _res("missing", "Unreal Engine 5.7 was not found", "user", pr.get("note", "") + " If it is installed somewhere the checklist did not look, set ue_root in workspace/local.json.", pr.get("link", ""))
+        return _res("missing", f"Unreal Engine {pr['version']} was not found", "user", pr.get("note", "") + " If it is installed somewhere the checklist did not look, set ue_root in workspace/local.json.", pr.get("link", ""))
     exe = os.path.join(ue, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe")
     bv = os.path.join(ue, "Engine", "Build", "Build.version")
     if not os.path.exists(exe) or not os.path.exists(bv):
@@ -189,12 +189,27 @@ def _cached_sha(c, path):
     return data[key]
 
 
+def project_problem(loc, series):
+    path = os.path.join(loc["authoring_project"], "Pagoda.uproject")
+    if not os.path.isfile(path):
+        if os.path.exists(loc["authoring_project"]):
+            return "Folder has no Pagoda.uproject. Choose an unused authoring_project path in local.json."
+        return "Missing Pagoda.uproject. Run dadmod setup template --apply."
+    association = read_json(path).get("EngineAssociation")
+    if association != series:
+        return (f"EngineAssociation is {association!r}, expected {series}. Set authoring_project in local.json "
+                "to a new folder and run dadmod setup template --apply.")
+
+
 def check_template(c):
     pr = c.p("template")
     link = pr.get("link", "")
     zp = c.loc.get("template_zip") or os.path.join(c.repo, pr.get("save_to", ""))
     ap = c.loc.get("authoring_project")
-    if ap and os.path.exists(os.path.join(ap, "Pagoda.uproject")):
+    if ap and os.path.exists(ap):
+        problem = project_problem(c.loc, c.p("unreal")["version"].rsplit(".", 1)[0])
+        if problem:
+            return _res("wrong", problem, "user", "Choose a new authoring_project folder in local.json.")
         return _res("ok", "authoring project already extracted from it")
     how = f"Download {pr.get('file')} from the community modding tutorial's link and save it as {pr.get('save_to')}."
     if not os.path.exists(zp):
@@ -204,7 +219,8 @@ def check_template(c):
         return _res("wrong", f"size is {size}, expected {pr.get('size')}", "user", "The download is incomplete or a different file. " + how, link)
     if _cached_sha(c, zp) != pr.get("sha256"):
         return _res("wrong", "SHA-256 differs from the pinned one", "user", "A different version of the file. If it is a newer official one, tell the agent; do not use it blindly. " + how, link)
-    return _res("ok", f"{pr.get('file')} verified (size and SHA-256)")
+    return _res("missing", f"{pr.get('file')} verified but the project has not been extracted", "agent",
+                "Run dadmod setup template --apply to create the authoring project.")
 
 
 def check_ue4ss(c):
@@ -288,7 +304,7 @@ def check_skeleton_manifest(c):
 
 ITEMS = [
     ("game", "Dead as Disco (Steam) and its build", check_game),
-    ("ue", "Unreal Engine 5.7.4", check_ue),
+    ("ue", f"Unreal Engine {detect.UE_VERSION}", check_ue),
     ("msvc", "Visual Studio 2022 C++ build tools", check_msvc),
     ("blender", "Blender", check_blender),
     ("dotnet", ".NET SDK", check_dotnet),

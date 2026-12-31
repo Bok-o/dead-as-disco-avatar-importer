@@ -11,6 +11,7 @@
   python -m dadmod install-archive ID ZIP --dest-subdir REL --local L.json [--strip-prefix P] [--allow-replace] [--dry-run]
   python -m dadmod qa CONFIG.json                 offline checks of the last build + the in-game test list
   python -m dadmod preview CONFIG.json [--faces auto|VARIANTS.json] [--source]   face close-ups (Blender)
+  python -m dadmod check-imports NAME            verify packaged script imports against the game
   python -m dadmod inspect find|json|get|compare|names|engine|status ...      look up game/mod assets, engine source
   python -m dadmod logs [--json]                  what the newest game run logged about our mods
   python -m dadmod deps record|check|show NAME    game assets and class layouts a mod depends on, across game updates
@@ -23,6 +24,7 @@ import argparse
 import glob
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -30,7 +32,7 @@ import sys
 
 from . import __version__
 from . import inspect as inspect_mod
-from . import checklist, deps, logs, publish_check, qa, setup as setup_mod
+from . import authoring, checklist, deps, logs, publish_check, qa, script_imports, setup as setup_mod
 from .config import load_avatar, load_local, load_local_or_detect
 from .expressions import BLINK_AUTO, MOUTH_AUTO
 from .install import Installer, archive_files, check_install_id
@@ -75,8 +77,20 @@ def cmd_doctor(a):
 
 
 # ----------------------------------------------------------------------------- project preparation (idempotent edits of the authoring copy only)
+def check_authoring_project(loc):
+    ctx = checklist.Ctx(loc, REPO, SKILL)
+    engine = checklist.check_ue(ctx)
+    if engine["state"] != "ok":
+        raise ValueError(engine["detail"])
+    problem = checklist.project_problem(loc, ctx.p("unreal")["version"].rsplit(".", 1)[0])
+    if problem:
+        raise ValueError(problem)
+
+
 def prepare_project(loc, cfg):
+    check_authoring_project(loc)
     ap = loc["authoring_project"]
+    modules = authoring.fix_stubs(ap)
     up = os.path.join(ap, "Pagoda.uproject")
     u = read_json(up)
     names = {p["Name"] for p in u.get("Plugins", [])}
@@ -88,7 +102,7 @@ def prepare_project(loc, cfg):
     if changed:
         write_json(up, u)
     gi = os.path.join(ap, "Config/DefaultGame.ini")
-    t = open(gi, encoding="utf-8").read()
+    t = Path(gi).read_text(encoding="utf-8")
     t2 = t.replace("bCookAll=True", "bCookAll=False")
     # PrimaryAssetLabels are editor-only by default (they only assign chunks), so the character folder must be
     # pulled into the cook explicitly; template stubs then stay in chunk 0, which is never shipped.
@@ -99,21 +113,21 @@ def prepare_project(loc, cfg):
             t2 = t2.rstrip("\n") + "\n\n" + section + "\n"
         t2 = t2.replace(section, section + "\n" + line, 1)
     if t2 != t:
-        open(gi, "w", encoding="utf-8").write(t2)
+        Path(gi).write_text(t2, encoding="utf-8")
     tags = os.path.join(ap, "Config/DefaultGameplayTags.ini")
-    t = open(tags, encoding="utf-8").read()
+    t = Path(tags).read_text(encoding="utf-8")
     tag = f"Progression.PlayerCosmetics.Charlie.BodyType.{cfg['name']}"
     if f'Tag="{tag}"' not in t:
         line = f'+GameplayTagList=(Tag="{tag}",DevComment="dadmod")\n'
         anchor = re.search(r'\+GameplayTagList=\(Tag="Progression\.PlayerCosmetics\.Charlie\.BodyType\.Default"[^\n]*\n', t)
         t = t[:anchor.end()] + line + t[anchor.end():] if anchor else t.rstrip("\n") + "\n" + line
-        open(tags, "w", encoding="utf-8").write(t)
+        Path(tags).write_text(t, encoding="utf-8")
     # editor-only helper plugin (builds post-process AnimBlueprints); synced from the skill and rebuilt when its source changes
     plug_src = os.path.join(SKILL, "assets", "ue-plugin", "DadmodEditor")
     plug_dst = os.path.join(ap, "Plugins", "DadmodEditor")
     src_hash = tree_hash(plug_src)
     stamp = os.path.join(plug_dst, ".dadmod-src-sha256")
-    plugin_stale = not os.path.exists(stamp) or open(stamp).read().strip() != src_hash \
+    plugin_stale = not os.path.exists(stamp) or Path(stamp).read_text().strip() != src_hash \
         or not os.path.exists(os.path.join(plug_dst, "Binaries/Win64/UnrealEditor-DadmodEditor.dll"))
     if plugin_stale:
         for root, _, files in os.walk(plug_src):
@@ -124,11 +138,17 @@ def prepare_project(loc, cfg):
     if "DadmodEditor" not in {p["Name"] for p in u.get("Plugins", [])}:
         u.setdefault("Plugins", []).append({"Name": "DadmodEditor", "Enabled": True, "TargetAllowList": ["Editor"]})
         write_json(up, u)
-    if plugin_stale or not os.path.exists(os.path.join(ap, "Binaries/Win64/UnrealEditor-Pagoda.dll")):
+    # A failed rebuild must remain stale even if old DLLs are still present.
+    source_stamp = Path(ap) / ".dadmod/editor-source.sha256"
+    source_hash = tree_hash(os.path.join(ap, "Source"))
+    stale = not source_stamp.is_file() or source_stamp.read_text() != source_hash
+    binaries = Path(ap) / "Binaries/Win64"
+    if plugin_stale or stale or any(not (binaries / f"UnrealEditor-{m}.dll").is_file() for m in modules):
         run([os.path.join(loc["ue_root"], "Engine/Build/BatchFiles/Build.bat"), "PagodaEditor", "Win64", "Development", f"-Project={up}", "-WaitMutex", "-NoHotReload"],
             os.path.join(loc["workspace"], "logs", "build-editor.log"))
         with open(stamp, "w") as fh:
             fh.write(src_hash)
+        source_stamp.write_text(source_hash)
 
 
 # ----------------------------------------------------------------------------- build stages
@@ -199,6 +219,7 @@ def stage_unreal(cfg, loc, P):
 
 
 def stage_cook(cfg, loc, P, skip_build=False):
+    check_authoring_project(loc)
     stage_dir = os.path.join(P["build"], "stage")
     if os.path.isdir(stage_dir):
         shutil.rmtree(stage_dir)
@@ -451,6 +472,10 @@ def cmd_new_config(a):
         die(str(e))
 
 
+def cmd_check_imports(a):
+    return script_imports.check(_local(a), a.name)
+
+
 def cmd_inspect(a):
     return inspect_mod.run(_local(a), a)
 
@@ -545,6 +570,9 @@ def main(argv=None):
     nc.add_argument("--author")
     nc.add_argument("--force", action="store_true")
     nc.set_defaults(fn=cmd_new_config)
+    ci = sp.add_parser("check-imports", help="verify cooked script imports against the game with retoc")
+    ci.add_argument("name")
+    ci.set_defaults(fn=cmd_check_imports)
     ins = sp.add_parser("inspect", help="look up cooked game/mod asset data and the installed engine source")
     inspect_mod.add_arguments(ins)
     ins.set_defaults(fn=cmd_inspect)

@@ -65,6 +65,10 @@
           "type": "string",
           "description": "Original avatar (.glb/.gltf/.vrm/.fbx/.blend). Never modified; a verified snapshot is copied into the workspace."
         },
+        "origin": {
+          "type": "object",
+          "description": "Optional provenance of a converted snapshot, such as the original package kind, file and SHA-256."
+        },
         "sha256": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$",
@@ -387,6 +391,22 @@
             "type": "string"
           },
           "description": "Mapped target bones whose unmapped descendant chains are simulated (spare skeleton chains must exist under them)"
+        },
+        "rest_curve": {
+          "type": "array",
+          "default": [],
+          "description": "Optional bends baked into source strands before fitting when secondary motion is enabled. Each root must be unique.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["root", "profile", "dip_deg", "lift_deg"],
+            "properties": {
+              "root": {"type": "string", "pattern": "\\S", "description": "Exact source root bone of a linear strand (at least two bones after secondary.exclude)."},
+              "profile": {"const": "s_curve"},
+              "dip_deg": {"type": "number", "minimum": 0, "description": "Total downward bend over the first third, in degrees relative to the original pose."},
+              "lift_deg": {"type": "number", "minimum": 0, "description": "Total upward bend over the remaining bones, in degrees relative to the dip."}
+            }
+          }
         },
         "kawaii": {
           "type": "object",

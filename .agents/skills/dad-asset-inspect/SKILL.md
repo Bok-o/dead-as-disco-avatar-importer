@@ -1,6 +1,6 @@
 ---
 name: dad-asset-inspect
-description: Look up what Dead as Disco's cooked game assets, our cooked mod packages and the installed Unreal Engine 5.7 source actually contain, instead of recalling or guessing. Covers material instance parents, parameters and static switches; texture settings (virtual texturing, LOD group, compression, sRGB); skeleton bones, sockets and anim curves; morph targets; AnimBlueprint node settings (KawaiiPhysics, ModifyBone); cosmetic and PPCD data; and what an engine function really does. Use before stating how a game or mod asset is set up or how the engine behaves, when an in-game result differs from what the build intended, and to compare a mod asset with Charlie's equivalent. Read-only; not for building or editing assets (dead-as-disco-modding).
+description: Look up what Dead as Disco's cooked game assets, our cooked mod packages and the installed Unreal Engine 5.8 source actually contain, instead of recalling or guessing. Covers material instance parents, parameters and static switches; texture settings (virtual texturing, LOD group, compression, sRGB); skeleton bones, sockets and anim curves; morph targets; AnimBlueprint node settings (KawaiiPhysics, ModifyBone); cosmetic and PPCD data; and what an engine function really does. Use before stating how a game or mod asset is set up or how the engine behaves, when an in-game result differs from what the build intended, and to compare a mod asset with Charlie's equivalent. Read-only; not for building or editing assets (dead-as-disco-modding).
 ---
 
 # Dead as Disco asset and engine lookups
@@ -49,7 +49,7 @@ Mod asset names follow the build's naming; list them with `inspect find ModdedCh
 - Cooked data has no editor graphs. The class default object keeps AnimGraph node settings (for example
   `AnimGraphNode_KawaiiPhysics_7.PhysicsSettings`), and materials keep parameters and static switch values.
 - Blueprint bytecode is not printed; `names` shows the functions and names it uses.
-- `engine` searches Epic's 5.7 source. The game runs a fork of 5.7.4, so engine classes match closely, but a
+- `engine` searches Epic's 5.8 source. The game runs a fork of 5.8.4, so engine classes match closely, but a
   difference in the fork is possible.
 - Dumps are cached in `workspace/cache/inspect/<steam buildid>/` (and for a mod, by its container checksum). After a
   game update the old build's dumps stay, so a game asset can be compared across builds; `dadmod deps check` does that

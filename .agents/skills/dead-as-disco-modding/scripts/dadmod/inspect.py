@@ -21,7 +21,10 @@ import shutil
 import struct
 import subprocess
 
+from .detect import UE_SERIES
 from .util import die, sha256_file
+
+ENGINE = "GAME_UE" + UE_SERIES.replace(".", "_")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(os.path.dirname(HERE))
@@ -89,7 +92,7 @@ def game_build(loc):
 
 def _base(loc, mod):
     paks = os.path.join(loc["game_dir"], "Pagoda", "Content", "Paks")
-    args = ["--game", paks, "--engine", "GAME_UE5_7"]
+    args = ["--game", paks, "--engine", ENGINE]
     if loc.get("oodle") and os.path.exists(loc["oodle"]):
         args += ["--oodle", loc["oodle"]]
     if loc.get("usmap") and os.path.exists(loc["usmap"]):
@@ -108,7 +111,7 @@ def _base(loc, mod):
 def list_container(loc, directory):
     """Every file in the containers found directly in directory (a built mod's dist folder), as virtual paths such as
     Pagoda/Content/.../X.uasset. Reads only the containers' file tables."""
-    args = ["--game", directory, "--engine", "GAME_UE5_7"]
+    args = ["--game", directory, "--engine", ENGINE]
     if loc.get("oodle") and os.path.exists(loc["oodle"]):
         args += ["--oodle", loc["oodle"]]
     p = subprocess.run([_ensure_cli(), "list", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)

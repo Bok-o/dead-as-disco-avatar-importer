@@ -38,14 +38,14 @@ on you, you or I can do it next, blocked), and say what is next. Show it again a
 something. `dadmod setup` shows the same progress as a plan of steps; `--json` on either gives data to format.
 
 ## Steps, in order
-1. **Software the owner installs.** From the checklist: Dead as Disco (full game, on Steam), Unreal Engine 5.7.4
+1. **Software the owner installs.** From the checklist: Dead as Disco (full game, on Steam), Unreal Engine 5.8.4
    exactly (large; Epic Games Launcher), Visual Studio 2022 with the C++ tools (Unreal compiles dadmod's editor
    plugin), Blender, the .NET SDK, Python. Give each missing item's link and note from the checklist. After they
    say they are done, run `dadmod doctor` again; do not assume.
 2. **`dadmod setup local-config`**: writes `workspace/local.json` from what was found. If something was not
    found, ask the owner for the folder or file and pass `--game-dir`, `--ue-root` or `--blender`.
 3. **Downloads the owner makes**, saved where the checklist says (`workspace/downloads/...`): the template zip
-   (`setup template --from PATH` verifies it and copies it into place), the UE4SS zip (the plain one, not zDEV) and, for
+   (`setup template --from PATH` with `--apply` verifies it, copies it and extracts a fresh project), the UE4SS zip (the plain one, not zDEV) and, for
    slot mode, the Character Slots Loader zip from Nexus (needs a free login). Say which are still missing.
 4. **Install into the game, game closed:** `setup ue4ss`, `setup csl`, `setup probe`. Each is reversible
    (`dadmod uninstall archive-ue4ss`, `archive-csl`, `archive-probe`). Report any `note` (a zip other than the
